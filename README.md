@@ -1,87 +1,59 @@
 # AI Technical Communication Improver
 
-A mini project that helps engineering students turn technically-correct-but-poorly-explained
-answers into clear, structured, professional responses — built for interview, viva, and
-presentation prep.
+A tool that helps engineering students turn technically-correct-but-poorly-explained
+answers into clear, structured, professional responses — built for interview, viva,
+and presentation preparation.
 
-Given a student's raw answer (e.g. *"DBMS is used for storing data and it has tables and
-SQL is used to get data from it..."*), the tool returns:
+## Overview
+
+Given a student's raw answer to a technical question (e.g. *"DBMS is used for storing
+data and it has tables and SQL is used to get data from it..."*), the system returns:
 
 - **Improved version** — a professional, well-structured rewrite
-- **Clarity feedback** — what was unclear or poorly organized
-- **Technical communication score** (0–100, with a structure/clarity/completeness/tone breakdown)
-- **Wording suggestions** — specific phrasing improvements
-- **Follow-up questions** — what a real interviewer/examiner might ask next
+- **Clarity feedback** — what was unclear or poorly organized in the original
+- **Technical communication score** (0–100), broken down by structure, clarity,
+  completeness, and professional tone
+- **Wording suggestions** — specific, actionable phrasing improvements
+- **Likely follow-up questions** — what a real interviewer/examiner might ask next
 - **Interviewer-style feedback** — verbal-style feedback as if from an examiner
 
----
+The tool deliberately does not act as a grammar checker. It evaluates structure,
+clarity, completeness, and professional tone — the qualities that actually matter
+in a live interview or viva setting.
 
-## 1. Get a free Groq API key
+## Tech Stack
 
-Groq gives free API access to fast open models (we use Llama 3.3 70B).
+- **Frontend:** Streamlit
+- **AI Model:** Groq API (`openai/gpt-oss-120b`)
+- **Language:** Python
 
-1. Go to https://console.groq.com/keys
-2. Sign in (Google/GitHub login works)
-3. Click **Create API Key**, copy it
-
-No credit card, no cost — the free tier's rate limits are more than enough for a project demo.
-
-## 2. Install dependencies
-
-```bash
-cd ai-comm-improver
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-## 3. Set your API key
-
-Either:
-
-- Copy `.env.example` to `.env` and paste your key in, **or**
-- Just paste the key directly into the sidebar text box when the app opens (fine for a demo)
-
-```bash
-cp .env.example .env
-# then edit .env and paste your key
-```
-
-## 4. Run the app
-
-```bash
-streamlit run app.py
-```
-
-This opens the prototype in your browser at `http://localhost:8501`.
-
----
-
-## Project structure
+## Project Structure
 
 ```
 ai-comm-improver/
-├── app.py            # Streamlit UI (the prototype students/examiners will see)
-├── analyzer.py        # Core logic: prompt design + Groq API call + response parsing
-├── requirements.txt   # Python dependencies
-├── .env.example        # Template for your API key
+├── app.py              # Streamlit UI
+├── analyzer.py          # Prompt design, API call, response parsing
+├── requirements.txt      # Python dependencies
+├── .env.example          # Template for the API key
 └── README.md
 ```
 
-## How it works (for your report/viva)
+## Setup & Installation
 
-1. The student types a question (optional) and their raw answer into the UI.
-2. `analyzer.py` sends both to Groq's `llama-3.3-70b-versatile` model with a carefully
-   engineered **system prompt** that instructs it to act as a technical communication coach —
-   judging structure, clarity, completeness, and professional tone (explicitly *not* grammar).
-3. The model is instructed to return **strict JSON** matching a fixed schema, so the output is
-   always structured the same way regardless of what the student typed.
-4. `app.py` parses that JSON and renders it as score cards, an improved answer, and lists of
-   suggestions/follow-ups in the Streamlit UI.
+1. Get a free API key at https://console.groq.com/keys
+2. Install dependencies:
+   ```
+   pip install -r requirements.txt
+   ```
+3. Copy `.env.example` to `.env` and add your key
+4. Run the app:
+   ```
+   streamlit run app.py
+   ```
 
-## Ideas for extending this (good "future scope" section for your report)
+## Future Scope
 
-- Voice input (speech-to-text) so students can literally speak their answer, closer to a real interview
-- A history/dashboard tracking a student's score over multiple practice sessions
-- Subject-specific modes (DBMS, OS, Networks, OOP) with tailored evaluation criteria
-- Multi-turn mock interview mode where the AI asks the generated follow-up questions live
+- Voice input (speech-to-text) for a closer-to-real interview experience
+- A history/dashboard tracking score trends across multiple practice sessions
+- Subject-specific evaluation modes (DBMS, OS, Networks, OOP)
+- Multi-turn mock interview mode using the generated follow-up questions
