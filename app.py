@@ -36,9 +36,6 @@ with st.sidebar:
     st.code("Explain how a hash table works.", language=None)
     st.code("What is the difference between TCP and UDP?", language=None)
 
-    st.divider()
-    st.caption("BTech Mini Project")
-
 # --------------------------------------------------------------------------
 # Main layout
 # --------------------------------------------------------------------------
