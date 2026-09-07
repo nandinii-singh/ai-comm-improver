@@ -57,3 +57,5 @@ ai-comm-improver/
 - A history/dashboard tracking score trends across multiple practice sessions
 - Subject-specific evaluation modes (DBMS, OS, Networks, OOP)
 - Multi-turn mock interview mode using the generated follow-up questions
+- A "Share result" option to send the improved answer and score directly to
+  WhatsApp, email, or notes via the browser's native share sheet
