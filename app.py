@@ -7,10 +7,11 @@ Run with:
 Requires GROQ_API_KEY to be set (see README.md for the free key setup).
 """
 
+import hashlib
 import os
 import streamlit as st
 from dotenv import load_dotenv
-from analyzer import analyze_answer
+from analyzer import analyze_answer, transcribe_audio
 
 load_dotenv()  # picks up GROQ_API_KEY from a local .env file if present
 
@@ -52,14 +53,50 @@ with col_left:
         "Question being answered (optional but recommended)",
         placeholder="e.g. What is DBMS?",
     )
-    student_answer = st.text_area(
-        "Your answer",
-        height=200,
-        placeholder=(
-            "e.g. DBMS is used for storing data and it has tables and "
-            "SQL is used to get data from it..."
-        ),
+
+    input_mode = st.radio(
+        "How do you want to answer?",
+        ["Type", "Record voice"],
+        horizontal=True,
     )
+
+    if input_mode == "Record voice":
+        audio_value = st.audio_input("Record your answer")
+
+        if audio_value is not None:
+            audio_bytes = audio_value.getvalue()
+            audio_hash = hashlib.md5(audio_bytes).hexdigest()
+
+            # Only transcribe once per new recording — not on every rerun.
+            if st.session_state.get("last_audio_hash") != audio_hash:
+                with st.spinner("Transcribing your recording..."):
+                    try:
+                        transcript = transcribe_audio(audio_bytes)
+                        st.session_state["voice_transcript"] = transcript
+                    except Exception as e:
+                        st.error(f"Transcription failed: {e}")
+                        st.session_state["voice_transcript"] = ""
+                st.session_state["last_audio_hash"] = audio_hash
+                # Reset the text box so it picks up the fresh transcript.
+                st.session_state.pop("voice_answer_box", None)
+
+        student_answer = st.text_area(
+            "Review & edit the transcribed text before analyzing",
+            value=st.session_state.get("voice_transcript", ""),
+            height=200,
+            key="voice_answer_box",
+        )
+    else:
+        student_answer = st.text_area(
+            "Your answer",
+            height=200,
+            placeholder=(
+                "e.g. DBMS is used for storing data and it has tables and "
+                "SQL is used to get data from it..."
+            ),
+            key="typed_answer_box",
+        )
+
     analyze_clicked = st.button("Analyze my answer", type="primary", use_container_width=True)
 
 if analyze_clicked:
