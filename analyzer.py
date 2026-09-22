@@ -84,6 +84,32 @@ def _extract_json(text: str) -> dict:
     return json.loads(match.group(0))
 
 
+def transcribe_audio(audio_bytes: bytes, filename: str = "recording.wav") -> str:
+    """
+    Transcribe a recorded audio clip to text using Groq's free Whisper API
+    (same account/key as the analysis calls — no separate signup needed).
+
+    Parameters
+    ----------
+    audio_bytes : bytes
+        Raw audio bytes (e.g. from Streamlit's st.audio_input widget).
+    filename : str
+        Filename hint sent with the upload; the extension helps the API
+        detect the audio format.
+
+    Returns
+    -------
+    str : the transcribed text.
+    """
+    client = _get_client()
+
+    transcription = client.audio.transcriptions.create(
+        file=(filename, audio_bytes),
+        model="whisper-large-v3-turbo",
+    )
+    return transcription.text.strip()
+
+
 def analyze_answer(question: str, student_answer: str) -> dict:
     """
     Send the student's answer to Groq and return a parsed feedback dict.
