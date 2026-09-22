@@ -46,56 +46,60 @@ st.markdown(
     "presentation** — get structured feedback on how to say it better."
 )
 
+def mic_field(text_widget_fn, label, session_key, audio_key, **widget_kwargs):
+    """
+    Render a text input/area with a compact mic button beside it. Clicking
+    the mic opens a small recorder; once recorded, the transcript replaces
+    the field's current text (editable afterward, same as typing).
+    """
+    if session_key not in st.session_state:
+        st.session_state[session_key] = ""
+
+    field_col, mic_col = st.columns([12, 1])
+
+    with mic_col:
+        st.write("")  # nudges the button down to roughly align with the field
+        with st.popover("🎤", use_container_width=True):
+            audio_value = st.audio_input(f"Record: {label}", key=audio_key)
+            if audio_value is not None:
+                audio_bytes = audio_value.getvalue()
+                audio_hash = hashlib.md5(audio_bytes).hexdigest()
+                hash_key = f"{audio_key}_hash"
+                if st.session_state.get(hash_key) != audio_hash:
+                    with st.spinner("Transcribing..."):
+                        try:
+                            st.session_state[session_key] = transcribe_audio(audio_bytes)
+                        except Exception as e:
+                            st.error(f"Transcription failed: {e}")
+                    st.session_state[hash_key] = audio_hash
+                    st.rerun()
+
+    with field_col:
+        return text_widget_fn(label, key=session_key, **widget_kwargs)
+
+
 col_left, col_right = st.columns([1, 1])
 
 with col_left:
-    question = st.text_input(
+    question = mic_field(
+        st.text_input,
         "Question being answered (optional but recommended)",
+        "question_text",
+        "question_audio",
         placeholder="e.g. What is DBMS?",
     )
 
-    input_mode = st.radio(
-        "How do you want to answer?",
-        ["Type", "Record voice"],
-        horizontal=True,
+    student_answer = mic_field(
+        st.text_area,
+        "Your answer",
+        "answer_text",
+        "answer_audio",
+        height=200,
+        placeholder=(
+            "e.g. DBMS is used for storing data and it has tables and "
+            "SQL is used to get data from it..."
+        ),
     )
-
-    if input_mode == "Record voice":
-        audio_value = st.audio_input("Record your answer")
-
-        if audio_value is not None:
-            audio_bytes = audio_value.getvalue()
-            audio_hash = hashlib.md5(audio_bytes).hexdigest()
-
-            # Only transcribe once per new recording — not on every rerun.
-            if st.session_state.get("last_audio_hash") != audio_hash:
-                with st.spinner("Transcribing your recording..."):
-                    try:
-                        transcript = transcribe_audio(audio_bytes)
-                        st.session_state["voice_transcript"] = transcript
-                    except Exception as e:
-                        st.error(f"Transcription failed: {e}")
-                        st.session_state["voice_transcript"] = ""
-                st.session_state["last_audio_hash"] = audio_hash
-                # Reset the text box so it picks up the fresh transcript.
-                st.session_state.pop("voice_answer_box", None)
-
-        student_answer = st.text_area(
-            "Review & edit the transcribed text before analyzing",
-            value=st.session_state.get("voice_transcript", ""),
-            height=200,
-            key="voice_answer_box",
-        )
-    else:
-        student_answer = st.text_area(
-            "Your answer",
-            height=200,
-            placeholder=(
-                "e.g. DBMS is used for storing data and it has tables and "
-                "SQL is used to get data from it..."
-            ),
-            key="typed_answer_box",
-        )
 
     analyze_clicked = st.button("Analyze my answer", type="primary", use_container_width=True)
 
