@@ -67,7 +67,6 @@ hosting platform's settings, e.g. `APP_URL=https://your-app.streamlit.app`.
 
 ## Future Scope
 
-- A history/dashboard tracking score trends across multiple practice sessions
 - Subject-specific evaluation modes (DBMS, OS, Networks, OOP)
 - Multi-turn mock interview mode using the generated follow-up questions
 - A one-tap button for the phone's native share sheet (notes, other apps)
