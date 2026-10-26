@@ -20,7 +20,12 @@ untrusted input (size-limited, type-checked, and length-capped).
 
 import base64
 import json
+import os
+import re
+import secrets
 import zlib
+
+import httpx
 
 # Longest token we'll try to decode (guards against absurdly long URLs).
 MAX_TOKEN_LEN = 20_000
@@ -108,3 +113,95 @@ def decode_share(token):
         }
     except Exception:
         return None
+
+
+# ---------------------------------------------------------------------------
+# Optional short links (server-side storage)
+# ---------------------------------------------------------------------------
+# If UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set (free tier at
+# upstash.com), results are stored there and the link only carries a short ID:
+#     https://<app>/?s=Ab3dE9xQ
+# If they are not set, or storage fails, the app falls back to the long
+# self-contained links above, so sharing always works.
+
+SHORT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,12}$")
+SHORT_LINK_TTL_DAYS = int(os.environ.get("SHARE_TTL_DAYS", "180"))
+
+
+def _secret(name: str) -> str:
+    """Read a setting from environment variables, then Streamlit secrets."""
+    value = os.environ.get(name, "").strip()
+    if value:
+        return value
+    try:
+        import streamlit as st
+
+        return str(st.secrets.get(name, "")).strip()
+    except Exception:
+        return ""
+
+
+def _store():
+    url = _secret("UPSTASH_REDIS_REST_URL").rstrip("/")
+    token = _secret("UPSTASH_REDIS_REST_TOKEN")
+    return (url, token) if url and token else None
+
+
+# Human-readable reason for the most recent storage failure (shown in the UI
+# so setup problems aren't silent).
+last_error = ""
+
+
+def short_links_enabled() -> bool:
+    return _store() is not None
+
+
+def _command(*args):
+    """Run one Redis command through Upstash's REST API; None on any failure."""
+    global last_error
+    store = _store()
+    if not store:
+        last_error = "Upstash secrets not found"
+        return None
+    url, token = store
+    try:
+        resp = httpx.post(
+            url,
+            headers={"Authorization": f"Bearer {token}"},
+            json=list(args),
+            timeout=5.0,
+        )
+        data = resp.json()
+        if resp.status_code != 200 or "error" in data:
+            last_error = f"Upstash replied {resp.status_code}: {data.get('error', 'unknown error')}"
+            return None
+        last_error = ""
+        return data.get("result")
+    except Exception as e:
+        last_error = f"Could not reach Upstash ({type(e).__name__}: {e})"
+        return None
+
+
+def save_short(token: str):
+    """Store a share token and return a short ID, or None if storage isn't available."""
+    if not short_links_enabled():
+        return None
+    ttl = SHORT_LINK_TTL_DAYS * 86400
+    for _ in range(3):  # retry on the (very unlikely) ID collision
+        short_id = secrets.token_urlsafe(6)  # 8 URL-safe characters
+        if _command("SET", f"share:{short_id}", token, "EX", ttl, "NX") == "OK":
+            return short_id
+    return None
+
+
+def resolve_share(value):
+    """
+    Turn the ?s= value from a link into a shared result dict (or None).
+    Accepts both short IDs and long self-contained tokens, so old links keep working.
+    """
+    if not value or not isinstance(value, str):
+        return None
+    if SHORT_ID_RE.match(value):
+        stored = _command("GET", f"share:{value}")
+        return decode_share(stored) if isinstance(stored, str) else None
+    return decode_share(value)
