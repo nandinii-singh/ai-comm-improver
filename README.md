@@ -16,6 +16,8 @@ data and it has tables and SQL is used to get data from it..."*), the system ret
 - **Wording suggestions** — specific, actionable phrasing improvements
 - **Likely follow-up questions** — what a real interviewer/examiner might ask next
 - **Interviewer-style feedback** — verbal-style feedback as if from an examiner
+- **Shareable link** — send the whole result (question, answer, score and
+  feedback) as a link instead of a screenshot; the link opens a read-only view
 
 The tool deliberately does not act as a grammar checker. It evaluates structure,
 clarity, completeness, and professional tone — the qualities that actually matter
@@ -33,6 +35,7 @@ in a live interview or viva setting.
 ai-comm-improver/
 ├── app.py              # Streamlit UI
 ├── analyzer.py          # Prompt design, API call, response parsing
+├── share.py              # Encodes/decodes results into shareable links
 ├── requirements.txt      # Python dependencies
 ├── .env.example          # Template for the API key
 └── README.md
@@ -51,11 +54,21 @@ ai-comm-improver/
    streamlit run app.py
    ```
 
+## Sharing a Result
+
+After analyzing an answer, a **Share this result** section appears at the bottom
+with a copyable link plus WhatsApp and email buttons. The result is packed
+into the link itself (compressed and encoded), so nothing is stored on a
+server and links never expire. Anyone with the link can read the content.
+
+Links use the app's own address, detected automatically. If it can't be
+detected (for example behind some proxies), set `APP_URL` in `.env` or the
+hosting platform's settings, e.g. `APP_URL=https://your-app.streamlit.app`.
+
 ## Future Scope
 
-- Voice input (speech-to-text) for a closer-to-real interview experience
 - A history/dashboard tracking score trends across multiple practice sessions
 - Subject-specific evaluation modes (DBMS, OS, Networks, OOP)
 - Multi-turn mock interview mode using the generated follow-up questions
-- A "Share result" option to send the improved answer and score directly to
-  WhatsApp, email, or notes via the browser's native share sheet
+- A one-tap button for the phone's native share sheet (notes, other apps)
+  alongside the current WhatsApp / email / copy-link options
