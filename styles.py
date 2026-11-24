@@ -457,5 +457,42 @@ hr { border: none !important; height: 6px; border-radius: 999px; background: rgb
     .prop { animation: none; }
     button, a { transition: none !important; }
 }
+/* ---------- Force light rendering (works even without .streamlit/config.toml) ---------- */
+:root, [data-testid="stApp"] { color-scheme: light; }
+
+/* Every layer of both fields gets the same clay well, so nothing dark shows through */
+[data-testid="stTextInput"] [data-baseweb],
+[data-testid="stTextArea"] [data-baseweb],
+[data-testid="stTextInput"] > div > div,
+[data-testid="stTextArea"] > div > div {
+    background: #F7F2FF !important;
+    border: none !important;
+}
+[data-testid="stTextInput"] [data-baseweb="input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"] {
+    border-radius: var(--r-md) !important;
+    box-shadow: var(--clay-in) !important;
+}
+/* One text colour for typed text AND text filled in by the microphone */
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea {
+    background: transparent !important;
+    color: var(--ink) !important;
+    -webkit-text-fill-color: var(--ink) !important;
+    caret-color: var(--violet);
+    border: none !important;
+    box-shadow: none !important;
+}
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder {
+    color: #A596D0 !important;
+    -webkit-text-fill-color: #A596D0 !important;
+}
+[data-testid="InputInstructions"], [data-testid="stTextArea"] small { color: var(--ink-soft) !important; }
+
+/* Sidebar + body copy stay readable in any browser theme */
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] label p { color: var(--ink) !important; font-weight: 600; }
+.stApp [data-testid="stMarkdownContainer"] li { color: var(--ink); }
 </style>
 """
