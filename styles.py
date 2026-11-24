@@ -494,5 +494,42 @@ hr { border: none !important; height: 6px; border-radius: 999px; background: rgb
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
 [data-testid="stSidebar"] label p { color: var(--ink) !important; font-weight: 600; }
 .stApp [data-testid="stMarkdownContainer"] li { color: var(--ink); }
+/* ---------- Answer box: paint EVERY layer of the text area, whatever Streamlit version builds it ---------- */
+.stApp [data-testid="stTextArea"] div,
+.stApp [data-testid="stTextArea"] textarea,
+.stApp [data-testid="stTextArea"] [data-baseweb] {
+    background: #F7F2FF !important;
+    background-color: #F7F2FF !important;
+    background-image: none !important;
+    border: none !important;
+    outline: none !important;
+    color: var(--ink) !important;
+    -webkit-text-fill-color: var(--ink) !important;
+}
+.stApp [data-testid="stTextArea"] textarea {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    caret-color: var(--violet);
+    opacity: 1 !important;
+}
+.stApp [data-testid="stTextArea"] textarea::placeholder {
+    color: #A596D0 !important;
+    -webkit-text-fill-color: #A596D0 !important;
+    opacity: 1 !important;
+}
+/* rounded clay well on the outer box only; inner layers stay flat so no double shadows */
+.stApp [data-testid="stTextArea"] [data-baseweb="textarea"] {
+    border-radius: var(--r-md) !important;
+    box-shadow: var(--clay-in) !important;
+    overflow: hidden;
+}
+.stApp [data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within {
+    box-shadow: var(--clay-in), 0 0 0 3px rgba(109, 59, 255, .45) !important;
+}
+.stApp [data-testid="stTextArea"] [data-testid="InputInstructions"] {
+    -webkit-text-fill-color: var(--ink-soft) !important;
+    color: var(--ink-soft) !important;
+}
 </style>
 """
