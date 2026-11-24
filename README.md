@@ -36,6 +36,8 @@ ai-comm-improver/
 ├── app.py              # Streamlit UI
 ├── analyzer.py          # Prompt design, API call, response parsing
 ├── share.py              # Encodes/decodes results into shareable links
+├── styles.py             # Claymorphism theme (all CSS)
+├── .streamlit/config.toml # Light theme + brand colours
 ├── requirements.txt      # Python dependencies
 ├── .env.example          # Template for the API key
 └── README.md
