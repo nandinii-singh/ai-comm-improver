@@ -10,6 +10,7 @@ always use your public address.
 """
 
 import hashlib
+import html
 import os
 from urllib.parse import quote
 
@@ -18,6 +19,7 @@ from dotenv import load_dotenv
 
 from analyzer import analyze_answer, transcribe_audio
 from share import MAX_SHARE_TOKEN_LEN, clean_result, decode_share, encode_share
+from styles import CSS_THEME
 
 load_dotenv()  # picks up GROQ_API_KEY from a local .env file if present
 
@@ -30,108 +32,168 @@ st.set_page_config(
 # --------------------------------------------------------------------------
 # Styling
 # --------------------------------------------------------------------------
-# Everything below sits inside a min-width media query, so it only applies on
-# screens wider than 640px (Streamlit's own breakpoint for stacking columns).
-# On phones the original layout is left completely untouched.
-st.markdown(
-    """
-    <style>
-    @media (min-width: 641px) {
-        /* Question/answer row: field takes the space, mic is a fixed square */
-        [class*="st-key-microw-"] [data-testid="stHorizontalBlock"] {
-            gap: 0.5rem;
-            align-items: flex-start;
-            flex-wrap: nowrap;
-        }
-        [class*="st-key-microw-"] [data-testid="stColumn"]:first-child,
-        [class*="st-key-microw-"] [data-testid="column"]:first-child {
-            flex: 1 1 0% !important;
-            width: auto !important;
-            min-width: 0 !important;
-        }
-        [class*="st-key-microw-"] [data-testid="stColumn"]:last-child,
-        [class*="st-key-microw-"] [data-testid="column"]:last-child {
-            flex: 0 0 2.75rem !important;
-            width: 2.75rem !important;
-            min-width: 2.75rem !important;
-        }
-
-        /* Mic button: standard 2.5rem square showing only the emoji */
-        [class*="st-key-microw-"] [data-testid="stPopover"] {
-            width: 2.75rem;
-            margin-top: 0.7rem; /* lines it up with the input box, not its label */
-        }
-        [class*="st-key-microw-"] [data-testid="stPopover"] button {
-            width: 2.75rem !important;
-            min-width: 2.75rem !important;
-            height: 2.5rem;
-            min-height: 2.5rem;
-            padding: 0 !important;
-            justify-content: center;
-            font-size: 1.15rem;
-        }
-        /* hide the dropdown chevron that was showing as a bare "down arrow" */
-        [class*="st-key-microw-"] [data-testid="stPopover"] button [data-testid="stIconMaterial"],
-        [class*="st-key-microw-"] [data-testid="stPopover"] button svg {
-            display: none !important;
-        }
-    }
-
-    /* The right-hand info panel only exists to fill the empty side on PC */
-    @media (max-width: 640px) {
-        [data-testid="stElementContainer"]:has(> .st-key-info_panel),
-        .st-key-info_panel {
-            display: none !important;
-        }
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+# Claymorphism theme lives in styles.py (it also contains the original
+# PC-only mic-button layout rules, so phones keep their original layout).
+st.markdown(CSS_THEME, unsafe_allow_html=True)
 
 # --------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------
-def render_score(result):
-    """Score metric, progress bar and the four-part breakdown."""
-    score = result.get("communication_score", 0)
-    try:
-        score = int(score)
-    except (TypeError, ValueError):
-        score = 0
+def _html(markup: str) -> str:
+    """Flatten markup to one line so Markdown never mistakes it for a code block."""
+    return " ".join(line.strip() for line in markup.splitlines() if line.strip())
 
-    st.metric("Technical Communication Score", f"{score}/100")
-    st.progress(min(max(score, 0), 100) / 100)
+
+def _esc(value) -> str:
+    """Escape model/user text for safe HTML and keep its line breaks."""
+    return html.escape(str(value or "")).replace("\n", "<br>")
+
+
+def _int(value, default=0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def render_hero(compact=False):
+    """Big friendly headline with floating clay props."""
+    badge = "" if compact else '<div class="hero-badge">🎤 Interview &amp; viva practice</div>'
+    st.markdown(
+        _html(
+            f"""
+            <div class="hero {'compact' if compact else ''}">
+              <div class="props">
+                <div class="prop orb">💬</div>
+                <div class="prop cloud">✨</div>
+                <div class="prop ring"></div>
+                <div class="prop pill">⭐</div>
+              </div>
+              <div class="hero-text">
+                {badge}
+                <h1><span class="l1">Say it clearly.</span><span class="l2">Sound like you know it.</span></h1>
+                <p class="lead">Paste an answer you'd give in an interview, viva or presentation.
+                Get a score, a stronger rewrite and the questions an examiner might ask next.</p>
+              </div>
+            </div>
+            """
+        ),
+        unsafe_allow_html=True,
+    )
+
+
+def render_how_it_works():
+    st.markdown(
+        _html(
+            """
+            <div class="steps-title">How it works</div>
+            <div class="step s1"><div class="chip-icon">🎤</div>
+              <div><b>Type or speak your answer</b><span>Tap the mic beside a field to talk instead of typing.</span></div></div>
+            <div class="step s2"><div class="chip-icon">🚀</div>
+              <div><b>Click Analyze my answer</b><span>It checks structure, clarity, completeness and tone.</span></div></div>
+            <div class="step s3"><div class="chip-icon">🏆</div>
+              <div><b>Get your score and a better answer</b><span>Plus wording tips and likely follow-up questions.</span></div></div>
+            <div class="tip">💡 Add the question above for more accurate feedback. You can also share your result as a link afterwards.</div>
+            """
+        ),
+        unsafe_allow_html=True,
+    )
+
+
+def render_score(result):
+    """Clay score ring, progress pill and the four-part breakdown."""
+    score = max(0, min(100, _int(result.get("communication_score", 0))))
+    if score >= 80:
+        tier = "Interview-ready"
+    elif score >= 60:
+        tier = "Getting there"
+    else:
+        tier = "Needs more structure"
+
+    st.markdown(
+        _html(
+            f"""
+            <div class="clay-score">
+              <div class="score-ring" style="--p:{score}">
+                <div class="hole"><span class="num">{score}</span><span class="of">out of 100</span></div>
+              </div>
+              <div class="score-meta">
+                <div class="label">Technical Communication Score</div>
+                <div class="tier">{tier}</div>
+                <div class="pill-bar"><span style="width:{score}%"></span></div>
+              </div>
+            </div>
+            """
+        ),
+        unsafe_allow_html=True,
+    )
 
     breakdown = result.get("score_breakdown", {})
     if breakdown:
-        b1, b2, b3, b4 = st.columns(4)
-        b1.metric("Structure", f"{breakdown.get('structure', '-')}/25")
-        b2.metric("Clarity", f"{breakdown.get('clarity', '-')}/25")
-        b3.metric("Completeness", f"{breakdown.get('completeness', '-')}/25")
-        b4.metric("Tone", f"{breakdown.get('professional_tone', '-')}/25")
+        parts = [
+            ("b1", "Structure", "structure"),
+            ("b2", "Clarity", "clarity"),
+            ("b3", "Completeness", "completeness"),
+            ("b4", "Tone", "professional_tone"),
+        ]
+        tiles = ""
+        for css, label, key in parts:
+            raw = breakdown.get(key, "-")
+            pts = max(0, min(25, _int(raw, 0)))
+            shown = html.escape(str(raw))
+            tiles += (
+                f'<div class="bd {css}"><div class="name">{label}</div>'
+                f'<div class="val">{shown}<small>/25</small></div>'
+                f'<div class="pill-bar"><span style="width:{pts / 25 * 100:.0f}%"></span></div></div>'
+            )
+        st.markdown(f'<div class="breakdown">{tiles}</div>', unsafe_allow_html=True)
+
+
+def _card(css, icon, title, body_html):
+    return _html(
+        f"""
+        <div class="clay-card {css}">
+          <div class="card-head"><span class="chip-icon">{icon}</span>{title}</div>
+          <div class="body">{body_html}</div>
+        </div>
+        """
+    )
+
+
+def _list_html(items):
+    items = [i for i in (items or []) if str(i).strip()]
+    if not items:
+        return "<em>Nothing to show.</em>"
+    return "<ul>" + "".join(f"<li>{_esc(i)}</li>" for i in items) + "</ul>"
 
 
 def render_details(result):
     """Everything below the score: rewrite, feedback, suggestions, follow-ups."""
-    st.subheader("Improved Version")
-    st.success(result.get("improved_version", ""))
-
-    st.subheader("Clarity Feedback")
-    st.info(result.get("clarity_feedback", ""))
+    st.markdown(
+        _card("good", "✨", "Improved Version", _esc(result.get("improved_version", ""))),
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        _card("info", "💡", "Clarity Feedback", _esc(result.get("clarity_feedback", ""))),
+        unsafe_allow_html=True,
+    )
 
     sug_col, follow_col = st.columns(2)
     with sug_col:
-        st.subheader("Wording Suggestions")
-        for s in result.get("wording_suggestions", []):
-            st.markdown(f"- {s}")
+        st.markdown(
+            _card("pink", "🎯", "Wording Suggestions", _list_html(result.get("wording_suggestions"))),
+            unsafe_allow_html=True,
+        )
     with follow_col:
-        st.subheader("Likely Follow-up Questions")
-        for q in result.get("follow_up_questions", []):
-            st.markdown(f"- {q}")
+        st.markdown(
+            _card("info", "❓", "Likely Follow-up Questions", _list_html(result.get("follow_up_questions"))),
+            unsafe_allow_html=True,
+        )
 
-    st.subheader("Interviewer/Examiner Feedback")
-    st.warning(result.get("interviewer_feedback", ""))
+    st.markdown(
+        _card("warm", "🎙️", "Interviewer/Examiner Feedback", _esc(result.get("interviewer_feedback", ""))),
+        unsafe_allow_html=True,
+    )
 
 
 def get_base_url() -> str:
@@ -217,7 +279,6 @@ with st.sidebar:
 # --------------------------------------------------------------------------
 # Main layout
 # --------------------------------------------------------------------------
-st.title("AI Technical Communication Improver")
 
 # --- Shared-link view -----------------------------------------------------
 # Opening a link like  https://<app>/?s=<token>  shows that result read-only.
@@ -225,6 +286,7 @@ shared_token = st.query_params.get("s")
 if shared_token:
     shared = decode_share(shared_token)
     if shared:
+        render_hero(compact=True)
         st.info("👀 You're viewing a shared result.")
         if shared["question"].strip():
             st.markdown("**Question**")
@@ -246,10 +308,7 @@ if shared_token:
             "You can still use the app below."
         )
 
-st.markdown(
-    "Paste a technical answer you'd give in an **interview, viva, or "
-    "presentation** — get structured feedback on how to say it better."
-)
+render_hero()
 
 
 def mic_field(text_widget_fn, label, session_key, audio_key, **widget_kwargs):
@@ -289,7 +348,7 @@ def mic_field(text_widget_fn, label, session_key, audio_key, **widget_kwargs):
 
 col_left, col_right = st.columns([1, 1])
 
-with col_left:
+with col_left, st.container(border=True, key="input_card"):
     question = mic_field(
         st.text_input,
         "Question being answered (optional but recommended)",
@@ -348,14 +407,4 @@ if last:
 else:
     # Fills the empty right side on PC; hidden on phones via CSS above.
     with right_slot.container(border=True, key="info_panel"):
-        st.markdown("#### How it works")
-        st.markdown(
-            "1. Type your answer, or tap 🎤 to speak it\n"
-            "2. Click **Analyze my answer**\n"
-            "3. Get a score out of 100, a stronger rewrite, wording tips "
-            "and the follow-up questions an examiner might ask"
-        )
-        st.caption(
-            "💡 Add the question above for more accurate feedback. "
-            "You can also share your result as a link afterwards."
-        )
+        render_how_it_works()
