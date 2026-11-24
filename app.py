@@ -9,13 +9,16 @@ Optional: set APP_URL (e.g. https://your-app.streamlit.app) so share links
 always use your public address.
 """
 
+import base64
 import hashlib
 import html
 import os
+from pathlib import Path
 from urllib.parse import quote
 
 import streamlit as st
 from dotenv import load_dotenv
+from PIL import Image
 
 from analyzer import analyze_answer, transcribe_audio
 from share import MAX_SHARE_TOKEN_LEN, clean_result, decode_share, encode_share
@@ -23,9 +26,20 @@ from styles import CSS_THEME
 
 load_dotenv()  # picks up GROQ_API_KEY from a local .env file if present
 
+ASSETS = Path(__file__).parent / "assets"
+
+
+def _favicon():
+    """Robot mascot as the browser-tab icon; falls back to an emoji if missing."""
+    try:
+        return Image.open(ASSETS / "favicon.png")
+    except Exception:
+        return "🎓"
+
+
 st.set_page_config(
     page_title="AI Technical Communication Improver",
-    page_icon="🎤",
+    page_icon=_favicon(),
     layout="wide",
 )
 
@@ -56,9 +70,33 @@ def _int(value, default=0) -> int:
         return default
 
 
+def _asset_b64(name: str) -> str:
+    try:
+        return base64.b64encode((ASSETS / name).read_bytes()).decode()
+    except Exception:
+        return ""
+
+
+def loading_screen_html() -> str:
+    """Full robot illustration shown while the answer is being analysed."""
+    img = _asset_b64("robot-full.png")
+    pic = f'<img src="data:image/png;base64,{img}" alt="Mascot robot thinking">' if img else "🤖"
+    return _html(
+        f"""
+        <div class="loading-screen" role="status" aria-live="polite">
+          <div class="loading-card">
+            {pic}
+            <div class="loading-text">Analyzing your answer<span class="dots"><i>.</i><i>.</i><i>.</i></span></div>
+            <div class="pill-bar"><span class="indeterminate"></span></div>
+          </div>
+        </div>
+        """
+    )
+
+
 def render_hero(compact=False):
     """Big friendly headline with floating clay props."""
-    badge = "" if compact else '<div class="hero-badge">🎤 Interview &amp; viva practice</div>'
+    badge = "" if compact else '<div class="hero-badge">🎓 Interview &amp; viva practice</div>'
     st.markdown(
         _html(
             f"""
@@ -264,7 +302,10 @@ def render_share_section(question, answer, result):
 # Sidebar
 # --------------------------------------------------------------------------
 with st.sidebar:
-    st.title("🎤 Tech Comm Improver")
+    if (ASSETS / "logo-full.png").exists():
+        st.image(str(ASSETS / "logo-full.png"), use_container_width=True)
+    else:
+        st.title("Tech Comm Improver")
     st.markdown(
         "Turn a technically-correct-but-messy answer into a clear, "
         "structured, interview-ready response."
@@ -384,17 +425,20 @@ if analyze_clicked:
     elif not student_answer.strip():
         st.warning("Please type an answer to analyze.")
     else:
-        with st.spinner("Analyzing your answer..."):
-            try:
-                analysis = analyze_answer(question, student_answer)
-                # Saved so the result survives reruns (e.g. clicking Share).
-                st.session_state["last_result"] = {
-                    "question": question.strip(),
-                    "answer": student_answer.strip(),
-                    "result": clean_result(analysis),
-                }
-            except Exception as e:
-                st.error(f"Something went wrong: {e}")
+        loading_slot = st.empty()
+        loading_slot.markdown(loading_screen_html(), unsafe_allow_html=True)
+        try:
+            analysis = analyze_answer(question, student_answer)
+            # Saved so the result survives reruns (e.g. clicking Share).
+            st.session_state["last_result"] = {
+                "question": question.strip(),
+                "answer": student_answer.strip(),
+                "result": clean_result(analysis),
+            }
+        except Exception as e:
+            st.error(f"Something went wrong: {e}")
+        finally:
+            loading_slot.empty()
 
 last = st.session_state.get("last_result")
 
