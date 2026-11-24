@@ -531,5 +531,45 @@ hr { border: none !important; height: 6px; border-radius: 999px; background: rgb
     -webkit-text-fill-color: var(--ink-soft) !important;
     color: var(--ink-soft) !important;
 }
+/* ---------- Logo (sidebar) ---------- */
+[data-testid="stSidebar"] [data-testid="stImage"] img {
+    border-radius: var(--r-lg);
+    box-shadow: var(--clay-out);
+}
+
+/* ---------- Loading screen ---------- */
+.loading-screen {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 214, 232, .72);
+    backdrop-filter: blur(6px);
+}
+.loading-card {
+    width: min(420px, 88vw);
+    background: var(--white);
+    border-radius: var(--r-lg);
+    box-shadow: var(--clay-out);
+    padding: 1rem 1rem 1.4rem;
+    text-align: center;
+}
+.loading-card img {
+    width: 100%; height: auto; display: block;
+    border-radius: var(--r-md);
+    box-shadow: var(--clay-out-sm);
+    animation: bob 3.2s ease-in-out infinite;
+}
+.loading-text {
+    font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 1.3rem;
+    color: var(--ink); margin: 1.1rem 0 .8rem;
+}
+.loading-text .dots i { font-style: normal; animation: blink 1.2s infinite; }
+.loading-text .dots i:nth-child(2) { animation-delay: .2s; }
+.loading-text .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+.pill-bar > span.indeterminate { width: 40%; animation: slide 1.4s ease-in-out infinite; }
+@keyframes slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+    .loading-card img, .loading-text .dots i, .pill-bar > span.indeterminate { animation: none; }
+}
 </style>
 """
